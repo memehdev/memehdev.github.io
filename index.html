@@ -1,0 +1,1995 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>memehdev — Vector Orbit</title>
+  <meta name="description" content="Solo indie game developer @memehdev. Building Vector Orbit — a one-tap geometric arcade game across 4 visual worlds, coming soon to Android." />
+
+  <!-- Google Fonts: Silkscreen (pixel studio & badges) + Space Grotesk (crisp Swiss-modernist UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            matte: '#0B0B12',
+            navy: '#12121F',
+            navyHi: '#18182B',
+            borderFlat: '#262640',
+            purple: '#8B2CF5',
+            slimeCyan: '#5CE1E6',
+            brightCyan: '#00F0FF',
+            blush: '#FF6B8B',
+            spark: '#FFE600',
+            ink: '#FFFFFF',
+            bodyText: '#E2E2F0',
+            muted: '#9898B5',
+          },
+          fontFamily: {
+            pixel: ['"Silkscreen"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            sans: ['"Space Grotesk"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Strict Flat Indie Aesthetic — crisp 2px borders, hard offset shadows, zero neon bloom */
+    body {
+      background-color: #0B0B12;
+      color: #E2E2F0;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Crisp nearest-neighbor rendering for pixel art SVG/PNG */
+    .pixel-art {
+      image-rendering: pixelated;
+      shape-rendering: crispEdges;
+    }
+
+    /* Hard flat offset shadows matching pixel & Swiss-poster craft */
+    .flat-shadow {
+      box-shadow: 4px 4px 0px #000000;
+    }
+    .flat-shadow-purple {
+      box-shadow: 4px 4px 0px #8B2CF5;
+    }
+    .flat-shadow-cyan {
+      box-shadow: 4px 4px 0px #5CE1E6;
+    }
+
+    /* Pixel block drop-shadow matching the @memehdev YouTube banner */
+    .pixel-wordmark {
+      text-shadow: 3px 3px 0px #8B2CF5;
+    }
+
+    /* Tactile flat button press */
+    .flat-btn {
+      transition: transform 90ms ease, box-shadow 90ms ease, background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .flat-btn:hover {
+      transform: translate(-1px, -1px);
+    }
+    .flat-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #000000;
+    }
+
+    /* Subtle squish feedback when tapping the pixel slime */
+    @keyframes slimeSquish {
+      0% { transform: scale(1, 1); }
+      30% { transform: scale(1.14, 0.86); }
+      65% { transform: scale(0.94, 1.06); }
+      100% { transform: scale(1, 1); }
+    }
+    .animate-squish {
+      animation: slimeSquish 220ms ease-out;
+    }
+
+    /* Responsive HTML5 Canvas styling for Vector Orbit mini-demo */
+    #orbitCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body id="top" class="min-h-screen bg-matte text-bodyText antialiased selection:bg-purple selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- 1. STICKY MINIMAL TOP NAVIGATION                                      -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 border-b-2 border-borderFlat bg-matte">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+      <!-- Brand Lockup -->
+      <a href="#top" class="flex items-center gap-2 focus:outline-none sm:gap-2.5">
+        <!-- Mini Cyan Pixel Slime Icon -->
+        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border-2 border-borderFlat bg-navy p-0.5">
+          <svg viewBox="0 0 20 20" class="h-full w-full pixel-art" aria-hidden="true">
+            <rect x="6" y="4" width="8" height="1" fill="#0B0B12"/>
+            <rect x="4" y="5" width="2" height="1" fill="#0B0B12"/><rect x="14" y="5" width="2" height="1" fill="#0B0B12"/>
+            <rect x="3" y="6" width="1" height="2" fill="#0B0B12"/><rect x="16" y="6" width="1" height="2" fill="#0B0B12"/>
+            <rect x="2" y="8" width="1" height="6" fill="#0B0B12"/><rect x="17" y="8" width="1" height="6" fill="#0B0B12"/>
+            <rect x="3" y="14" width="2" height="1" fill="#0B0B12"/><rect x="15" y="14" width="2" height="1" fill="#0B0B12"/>
+            <rect x="5" y="15" width="2" height="2" fill="#0B0B12"/><rect x="13" y="15" width="2" height="2" fill="#0B0B12"/>
+            <rect x="7" y="15" width="6" height="1" fill="#0B0B12"/>
+            <rect x="6" y="5" width="8" height="1" fill="#5CE1E6"/>
+            <rect x="4" y="6" width="12" height="2" fill="#5CE1E6"/>
+            <rect x="3" y="8" width="14" height="5" fill="#5CE1E6"/>
+            <rect x="3" y="13" width="14" height="1" fill="#35A8AE"/>
+            <rect x="5" y="14" width="10" height="1" fill="#35A8AE"/>
+            <rect x="5" y="15" width="1" height="1" fill="#5CE1E6"/><rect x="14" y="15" width="1" height="1" fill="#5CE1E6"/>
+            <rect x="4" y="11" width="2" height="1" fill="#FF6B8B"/><rect x="14" y="11" width="2" height="1" fill="#FF6B8B"/>
+            <rect x="5" y="10" width="3" height="1" fill="#0B0B12"/><rect x="12" y="10" width="3" height="1" fill="#0B0B12"/>
+            <rect x="9" y="11" width="2" height="1" fill="#0B0B12"/>
+          </svg>
+        </span>
+        <span class="font-pixel text-base font-bold tracking-tight text-white pixel-wordmark sm:text-lg">
+          memehdev
+        </span>
+      </a>
+
+      <!-- Smooth-Scroll Links + YouTube CTA -->
+      <nav aria-label="Primary navigation" class="flex items-center gap-2 sm:gap-5">
+        <a href="#vector-orbit" class="hidden text-xs font-semibold uppercase tracking-wider text-muted transition-colors hover:text-white md:inline">Vector Orbit</a>
+        <a href="#trailer" class="hidden text-xs font-semibold uppercase tracking-wider text-muted transition-colors hover:text-white md:inline">Trailer</a>
+        <a href="#worlds" class="hidden text-xs font-semibold uppercase tracking-wider text-muted transition-colors hover:text-white sm:inline">Worlds</a>
+        <a href="#games" class="hidden text-xs font-semibold uppercase tracking-wider text-muted transition-colors hover:text-white sm:inline">Games</a>
+
+        <a
+          id="navYtBtn"
+          href="https://www.youtube.com/@memehdev"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flat-btn inline-flex shrink-0 items-center gap-1.5 rounded-lg border-2 border-white/20 bg-purple px-3 py-1.5 font-pixel text-[10px] font-bold uppercase text-white flat-shadow hover:bg-purple/90 sm:px-3.5 sm:py-2 sm:text-[11px]"
+        >
+          YouTube &nearr;
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl space-y-6 px-3 py-5 sm:space-y-14 sm:px-6 sm:py-12">
+
+    <!-- =================================================================== -->
+    <!-- 2. STUDIO HERO (@memehdev + INTERACTIVE PIXEL SLIME MASCOT)         -->
+    <!-- =================================================================== -->
+    <section aria-labelledby="studio-heading" class="rounded-2xl border-2 border-borderFlat bg-navy p-4 flat-shadow sm:p-8">
+      <div class="flex flex-col items-center justify-between gap-6 xl:flex-row xl:items-center">
+
+        <!-- Left: Interactive Mascot + Studio Identity -->
+        <div class="flex min-w-0 flex-col items-center gap-4 text-center sm:flex-row sm:gap-5 sm:text-left">
+          <div class="relative shrink-0">
+            <!-- Speech Bubble Quip -->
+            <div
+              id="slimeSpeech"
+              role="status"
+              aria-live="polite"
+              class="pointer-events-none absolute -top-11 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-lg border-2 border-slimeCyan bg-matte px-3 py-1 font-pixel text-[10px] text-slimeCyan opacity-0 transition-opacity duration-150 flat-shadow"
+            >
+              solo dev.
+            </div>
+
+            <!--
+              OPTIONAL PNG SWAP:
+              To use your own static sprite file instead of the interactive SVG,
+              place `slime.png` next to index.html and replace the <div id="slimeStage">
+              below with:
+              <img src="slime.png" alt="memehdev cyan pixel slime" class="h-full w-full object-contain pixel-art" />
+            -->
+            <button
+              id="slimeTrigger"
+              type="button"
+              aria-label="Tap the cyan pixel slime mascot to cycle expressions"
+              title="Tap to change expression"
+              class="flat-btn group relative flex h-24 w-24 items-center justify-center rounded-xl border-2 border-borderFlat bg-matte p-2 flat-shadow hover:border-slimeCyan focus:outline-none focus:ring-2 focus:ring-slimeCyan sm:h-28 sm:w-28"
+            >
+              <div id="slimeStage" class="h-full w-full"></div>
+              <span class="pointer-events-none absolute -bottom-2.5 rounded border-2 border-borderFlat bg-navyHi px-2 py-0.5 font-pixel text-[8px] uppercase text-slimeCyan group-hover:border-slimeCyan">
+                tap me
+              </span>
+            </button>
+          </div>
+
+          <div class="max-w-xl">
+            <div class="flex flex-wrap items-center justify-center gap-2 sm:justify-start sm:gap-2.5">
+              <h1 id="studio-heading" class="font-pixel text-2xl font-bold tracking-tight text-white pixel-wordmark sm:text-4xl">
+                memehdev
+              </h1>
+              <span class="rounded-md border-2 border-slimeCyan/50 bg-matte px-2 py-0.5 font-pixel text-[8px] uppercase text-slimeCyan sm:px-2.5 sm:py-1 sm:text-[9px]">
+                INDIE DEV
+              </span>
+            </div>
+
+            <p class="mt-2 text-sm font-medium text-bodyText sm:text-lg">
+              solo dev making fast, slightly unfair mobile games
+            </p>
+            <p class="mt-1 text-xs text-muted sm:text-sm">
+              Building <strong class="text-white">Vector Orbit</strong> for Android. Tap the slime for dev moods.
+            </p>
+          </div>
+        </div>
+
+        <!-- Right: Crisp Flat Social Links Row (Configured in SITE_CONFIG) -->
+        <div class="w-full xl:w-auto xl:shrink-0">
+          <p class="mb-2 text-center font-pixel text-[9px] uppercase tracking-wider text-muted xl:text-right">
+            FOLLOW DEVELOPMENT
+          </p>
+          <div id="socialLinksRow" class="grid grid-cols-4 gap-1.5 sm:flex sm:flex-nowrap sm:items-center sm:justify-center sm:gap-2 xl:justify-end">
+            <!-- Populated cleanly via JS from SITE_CONFIG -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 3. FEATURED GAME SPOTLIGHT: VECTOR ORBIT + PLAYABLE 2D MINI-DEMO    -->
+    <!-- =================================================================== -->
+    <section id="vector-orbit" aria-labelledby="vo-heading" class="scroll-mt-20 grid grid-cols-1 gap-5 sm:scroll-mt-24 sm:gap-6 lg:grid-cols-12">
+
+      <!-- Left Column (7 cols): Game Pitch & CTAs -->
+      <div class="flex flex-col justify-between rounded-2xl border-2 border-borderFlat bg-navy p-4 flat-shadow sm:p-8 lg:col-span-7">
+        <div>
+          <!-- Status Badge -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-2 rounded-md border-2 border-purple bg-matte px-2.5 py-1 font-pixel text-[9px] uppercase text-brightCyan sm:px-3 sm:text-[10px]">
+              <span class="h-2 w-2 bg-brightCyan"></span>
+              CURRENTLY BUILDING &bull; ANDROID
+            </span>
+            <span class="font-pixel text-[9px] uppercase text-muted sm:text-[10px]">
+              GAME #01
+            </span>
+          </div>
+
+          <!-- Bold Flat Swiss-Vector Title -->
+          <div class="mt-4 sm:mt-6">
+            <h2 id="vo-heading" class="text-3xl font-bold uppercase tracking-tight text-white sm:text-6xl">
+              VECTOR ORBIT
+            </h2>
+            <p class="mt-1.5 font-pixel text-[10px] uppercase tracking-wider text-brightCyan sm:mt-2 sm:text-sm">
+              ONE TAP. ONE ORBIT. ENDLESS POSSIBILITIES.
+            </p>
+          </div>
+
+          <!-- Concise Game Description -->
+          <p class="mt-3.5 text-sm leading-relaxed text-bodyText sm:mt-5 sm:text-base">
+            One tap switches orbits. Dodge obstacles, grab <strong class="text-white">Shards</strong>, and survive <strong class="text-white">25 handcrafted areas</strong> across <strong class="text-white">4 visual worlds</strong>&mdash;plus <strong class="text-slimeCyan">Endless Mode</strong> and <strong class="text-white">Armory</strong> unlocks.
+          </p>
+
+          <!-- Compact Feature Pills -->
+          <div class="mt-4 flex flex-wrap gap-1.5 sm:mt-6 sm:gap-2">
+            <span class="rounded-md border-2 border-borderFlat bg-matte px-2.5 py-1 font-pixel text-[8px] uppercase text-bodyText sm:px-3 sm:py-1.5 sm:text-[9px]">1-TAP CONTROLS</span>
+            <span class="rounded-md border-2 border-borderFlat bg-matte px-2.5 py-1 font-pixel text-[8px] uppercase text-bodyText sm:px-3 sm:py-1.5 sm:text-[9px]">25 AREAS / 5 STAGES</span>
+            <span class="rounded-md border-2 border-borderFlat bg-matte px-2.5 py-1 font-pixel text-[8px] uppercase text-bodyText sm:px-3 sm:py-1.5 sm:text-[9px]">4 WORLDS</span>
+            <span class="rounded-md border-2 border-borderFlat bg-matte px-2.5 py-1 font-pixel text-[8px] uppercase text-bodyText sm:px-3 sm:py-1.5 sm:text-[9px]">ENDLESS MODE</span>
+          </div>
+        </div>
+
+        <!-- Primary CTA Button -->
+        <div class="mt-5 flex flex-col gap-2.5 sm:mt-7 sm:flex-row sm:gap-3">
+          <a
+            id="heroYtBtn"
+            href="https://www.youtube.com/@memehdev"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flat-btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl border-2 border-white/20 bg-purple px-4 py-3 text-xs font-bold uppercase tracking-wider text-white flat-shadow hover:bg-purple/90 sm:px-5 sm:py-3.5 sm:text-sm"
+          >
+            Watch Devlogs on YouTube &rarr;
+          </a>
+        </div>
+      </div>
+
+      <!-- Right Column (5 cols): Interactive Flat 2D Vector Orbit Playable Mini-Demo -->
+      <div class="flex flex-col overflow-hidden rounded-2xl border-2 border-borderFlat bg-navy flat-shadow-purple lg:col-span-5">
+        <!-- Crisp Mini-Demo HUD -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-borderFlat bg-navyHi px-3.5 py-2.5 sm:px-4 sm:py-3">
+          <div class="flex items-center gap-2">
+            <span id="demoWorldTag" class="rounded border-2 border-brightCyan bg-matte px-2 py-0.5 font-pixel text-[9px] uppercase text-brightCyan">
+              CYBER SYNTH
+            </span>
+            <span id="demoOrbitCount" class="font-pixel text-[9px] uppercase text-muted">
+              2 ORBITS
+            </span>
+          </div>
+
+          <div class="flex items-center gap-3 font-pixel text-[10px]">
+            <span class="text-muted">SHARDS <strong id="demoScore" class="text-white">0</strong></span>
+            <span class="text-muted">BEST <strong id="demoBest" class="text-slimeCyan">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Square Responsive Canvas Container -->
+        <div id="canvasHost" class="relative aspect-square w-full min-h-[260px] flex-1 bg-matte select-none sm:min-h-[290px]">
+          <canvas id="orbitCanvas" aria-label="Playable Vector Orbit flat 2D mini-demo"></canvas>
+
+          <!-- Clean Start / Crash Overlay -->
+          <div
+            id="demoOverlay"
+            class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-matte/85 p-5 text-center transition-opacity duration-150 sm:p-6"
+          >
+            <span id="demoBadge" class="rounded-md border-2 border-purple bg-navy px-2.5 py-1 font-pixel text-[9px] uppercase text-slimeCyan">
+              PLAYABLE MINI-DEMO
+            </span>
+            <p id="demoTitle" class="mt-3 text-xl font-bold uppercase tracking-tight text-white sm:text-2xl">
+              READY TO ORBIT
+            </p>
+            <p id="demoMessage" class="mt-1.5 max-w-[230px] text-xs leading-relaxed text-muted">
+              Switch orbits to dodge arcs and collect Shards.
+            </p>
+            <span id="demoStartPill" class="mt-4 rounded-lg border-2 border-white/20 bg-purple px-4 py-2 font-pixel text-[10px] uppercase text-white flat-shadow">
+              TAP / SPACE TO START
+            </span>
+          </div>
+        </div>
+
+        <!-- Bottom Controls Bar -->
+        <div class="flex items-center justify-between gap-2 border-t-2 border-borderFlat bg-navyHi px-3.5 py-2.5 sm:px-4">
+          <span class="font-pixel text-[8px] uppercase text-muted sm:hidden">
+            TAP SCREEN TO JUMP ORBITS
+          </span>
+          <span class="hidden font-pixel text-[9px] uppercase text-muted sm:inline">
+            TAP OR PRESS SPACE TO JUMP ORBITS
+          </span>
+          <button
+            id="sfxToggleBtn"
+            type="button"
+            aria-label="Toggle mini-demo sound effects"
+            class="flat-btn rounded border-2 border-borderFlat bg-matte px-2 py-0.5 font-pixel text-[9px] uppercase text-slimeCyan hover:border-slimeCyan"
+          >
+            SFX: ON
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 4. GAMEPLAY TRAILER EMBED SLOT (9:16 PORTRAIT PHONE FRAME)          -->
+    <!-- =================================================================== -->
+    <section id="trailer" aria-labelledby="trailer-heading" class="scroll-mt-20 rounded-2xl border-2 border-borderFlat bg-navy p-4 flat-shadow sm:scroll-mt-24 sm:p-8">
+      <div class="mb-5 flex flex-col justify-between gap-2 sm:mb-6 sm:flex-row sm:items-end">
+        <div>
+          <p class="font-pixel text-[10px] uppercase text-slimeCyan">FIRST LOOK</p>
+          <h2 id="trailer-heading" class="mt-1 text-xl font-bold uppercase tracking-tight text-white sm:text-3xl">
+            Gameplay Trailer
+          </h2>
+        </div>
+        <span class="w-fit rounded-md border-2 border-borderFlat bg-matte px-2.5 py-1 font-pixel text-[8px] uppercase text-muted sm:px-3 sm:text-[9px]">
+          IN-GAME FOOTAGE
+        </span>
+      </div>
+
+      <!--
+        AUTO-EMBED SLOT (SUPPORTS YOUTUBE SHORTS & VERTICAL VIDEOS):
+        Paste the 11-character video ID into `YOUTUBE_VIDEO_ID` at the top of the <script> below.
+      -->
+      <div class="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
+        <!-- Left: Crisp 9:16 Portrait Phone Frame -->
+        <div class="flex justify-center md:col-span-5">
+          <div class="w-full max-w-[260px] rounded-[28px] border-2 border-borderFlat bg-matte p-2 flat-shadow-purple sm:max-w-[280px]">
+            <div class="mx-auto mb-2 h-1 w-12 rounded-full bg-borderFlat"></div>
+            <div id="trailerContainer" class="relative aspect-[9/16] w-full overflow-hidden rounded-[20px] border-2 border-borderFlat bg-matte">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Natural Gameplay Details -->
+        <div class="flex flex-col justify-center rounded-xl border-2 border-borderFlat bg-matte p-5 text-center md:col-span-7 md:p-7 md:text-left">
+          <span class="font-pixel text-[9px] uppercase tracking-wider text-brightCyan sm:text-[10px]">
+            ONE-HANDED ARCADE ACTION
+          </span>
+          <h3 class="mt-2 text-2xl font-bold uppercase tracking-tight text-white sm:text-3xl">
+            See It In Action
+          </h3>
+          <p class="mt-2.5 text-xs leading-relaxed text-muted sm:text-sm">
+            Real runs straight from the game&mdash;fast dodges, close calls, and brutal crashes across all four worlds.
+          </p>
+
+          <div class="mt-4 flex flex-wrap justify-center gap-2 md:justify-start">
+            <span class="rounded-md border-2 border-borderFlat bg-navy px-2.5 py-1 font-pixel text-[8px] uppercase text-bodyText sm:text-[9px]">ONE-TAP PLAY</span>
+            <span class="rounded-md border-2 border-borderFlat bg-navy px-2.5 py-1 font-pixel text-[8px] uppercase text-bodyText sm:text-[9px]">60 FPS</span>
+            <span class="rounded-md border-2 border-borderFlat bg-navy px-2.5 py-1 font-pixel text-[8px] uppercase text-bodyText sm:text-[9px]">ANDROID</span>
+          </div>
+
+          <div class="mt-5 flex justify-center md:justify-start">
+            <a
+              id="trailerYtBtn"
+              href="https://www.youtube.com/@memehdev"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flat-btn inline-flex items-center gap-2 rounded-xl border-2 border-white/20 bg-purple px-4 py-3 font-pixel text-[9px] uppercase text-white flat-shadow hover:bg-purple/90 sm:px-5 sm:text-[10px]"
+            >
+              Watch More on YouTube &rarr;
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 5. INTERACTIVE 4 VISUAL WORLDS SHOWCASE (PORTRAIT PHONE PREVIEW)    -->
+    <!-- =================================================================== -->
+    <section id="worlds" aria-labelledby="worlds-heading" class="scroll-mt-20 rounded-2xl border-2 border-borderFlat bg-navy p-4 flat-shadow sm:scroll-mt-24 sm:p-8">
+      <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <div>
+          <p class="font-pixel text-[10px] uppercase text-slimeCyan">LIVE THEME SWITCHER</p>
+          <h2 id="worlds-heading" class="mt-1 text-xl font-bold uppercase tracking-tight text-white sm:text-3xl">
+            4 Visual Worlds
+          </h2>
+          <p class="mt-1 text-xs leading-relaxed text-muted sm:text-sm">
+            Tap a world to preview &amp; restyle the mini-demo.
+          </p>
+        </div>
+
+        <!-- World Selector Tabs -->
+        <div role="tablist" aria-label="Vector Orbit visual worlds" id="worldTabs" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+
+      <!-- Large Showcase Preview Card (Cropped Portrait Phone Screen + Details) -->
+      <div class="mt-5 grid grid-cols-1 items-center gap-5 sm:mt-6 sm:gap-6 lg:grid-cols-12">
+        <!--
+          REAL PORTRAIT GAMEPLAY SCREENSHOTS:
+          Place world1.jpg, world2.jpg, world3.jpg, and world4.jpg in the same folder
+          as index.html. The top status bar and bottom navigation buttons are cropped automatically.
+        -->
+        <div class="flex justify-center rounded-xl border-2 border-borderFlat bg-matte/60 p-4 sm:p-6 lg:col-span-5">
+          <div id="worldPreviewFrame" class="w-full max-w-[230px] rounded-[28px] border-2 border-borderFlat bg-matte p-2 flat-shadow sm:max-w-[245px]">
+            <div class="mx-auto mb-2 h-1 w-10 rounded-full bg-borderFlat"></div>
+            <div id="worldScreenBox" class="relative aspect-[9/16] w-full overflow-hidden rounded-[20px] border-2 border-borderFlat bg-matte">
+              <div id="worldArtStage" class="relative flex h-full w-full items-center justify-center overflow-hidden"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active World Details & Palette -->
+        <div class="flex h-full flex-col justify-between rounded-xl border-2 border-borderFlat bg-matte p-4 sm:p-6 lg:col-span-7">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span id="worldTagline" class="font-pixel text-[9px] uppercase tracking-wider text-brightCyan sm:text-[10px]">
+                NEON SECTOR &bull; 2 ORBITS
+              </span>
+              <span id="worldIndexBadge" class="rounded-md border-2 border-borderFlat bg-navy px-2 py-0.5 font-pixel text-[8px] uppercase text-white">
+                WORLD 01 / 04 &bull; 2 ORBITS
+              </span>
+            </div>
+            <h3 id="worldName" class="mt-1.5 text-2xl font-bold uppercase tracking-tight text-white sm:mt-2 sm:text-3xl">
+              Cyber Synth
+            </h3>
+            <p id="worldDesc" class="mt-2 text-xs leading-relaxed text-muted sm:mt-2.5 sm:text-sm">
+              Neon grid horizons, ringed synth planets, and 2 high-speed orbits.
+            </p>
+
+            <!-- Exact World Palette Swatches -->
+            <div class="mt-4 border-t-2 border-borderFlat pt-3.5 sm:mt-5 sm:pt-4">
+              <p class="font-pixel text-[9px] uppercase text-muted">WORLD PALETTE</p>
+              <div id="worldPaletteRow" class="mt-2 flex flex-wrap gap-1.5 sm:mt-2.5 sm:gap-2">
+                <!-- Swatch badges injected via JS -->
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 flex flex-col gap-2.5 sm:mt-6">
+            <button
+              id="playThemeBtn"
+              type="button"
+              class="flat-btn w-full rounded-xl border-2 border-slimeCyan bg-navy px-3.5 py-2.5 font-pixel text-[9px] uppercase text-slimeCyan flat-shadow hover:bg-slimeCyan hover:text-matte sm:px-4 sm:py-3 sm:text-[10px]"
+            >
+              Test This Theme in Mini-Demo &uarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 6. GAME HIGHLIGHTS GRID (4 FLAT CARDS)                              -->
+    <!-- =================================================================== -->
+    <section aria-labelledby="highlights-heading">
+      <div class="mb-4 sm:mb-5">
+        <p class="font-pixel text-[10px] uppercase text-slimeCyan">WHAT'S INSIDE</p>
+        <h2 id="highlights-heading" class="mt-1 text-xl font-bold uppercase tracking-tight text-white sm:text-3xl">
+          Game Highlights
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+        <!-- Card 1 -->
+        <article class="rounded-2xl border-2 border-borderFlat bg-navy p-4 flat-shadow sm:p-5">
+          <div class="flex items-center gap-3 sm:block">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-purple bg-matte font-pixel text-xs text-brightCyan sm:h-10 sm:w-10">
+              25
+            </div>
+            <h3 class="text-base font-bold uppercase tracking-tight text-white sm:mt-4 sm:text-lg">
+              25 Campaign Areas
+            </h3>
+          </div>
+          <p class="mt-2.5 text-xs leading-relaxed text-muted sm:mt-2 sm:text-sm">
+            5 escalating stages ending in the brutal <strong class="text-bodyText">Overload Core</strong>.
+          </p>
+        </article>
+
+        <!-- Card 2 -->
+        <article class="rounded-2xl border-2 border-borderFlat bg-navy p-4 flat-shadow sm:p-5">
+          <div class="flex items-center gap-3 sm:block">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-slimeCyan bg-matte font-pixel text-xs text-slimeCyan sm:h-10 sm:w-10">
+              4X
+            </div>
+            <h3 class="text-base font-bold uppercase tracking-tight text-white sm:mt-4 sm:text-lg">
+              4 Game Modes
+            </h3>
+          </div>
+          <p class="mt-2.5 text-xs leading-relaxed text-muted sm:mt-2 sm:text-sm">
+            Campaign, <strong class="text-bodyText">Endless Mode</strong>, and daily survival runs.
+          </p>
+        </article>
+
+        <!-- Card 3 -->
+        <article class="rounded-2xl border-2 border-borderFlat bg-navy p-4 flat-shadow sm:p-5">
+          <div class="flex items-center gap-3 sm:block">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-spark bg-matte font-pixel text-xs text-spark sm:h-10 sm:w-10">
+              &#9670;
+            </div>
+            <h3 class="text-base font-bold uppercase tracking-tight text-white sm:mt-4 sm:text-lg">
+              Armory &amp; Cosmetics
+            </h3>
+          </div>
+          <p class="mt-2.5 text-xs leading-relaxed text-muted sm:mt-2 sm:text-sm">
+            Collect Shards, unlock orb skins, reach <strong class="text-bodyText">Apex Pilot</strong>.
+          </p>
+        </article>
+
+        <!-- Card 4 -->
+        <article class="rounded-2xl border-2 border-borderFlat bg-navy p-4 flat-shadow sm:p-5">
+          <div class="flex items-center gap-3 sm:block">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2 border-blush bg-matte font-pixel text-xs text-blush sm:h-10 sm:w-10">
+              &#9654;
+            </div>
+            <h3 class="text-base font-bold uppercase tracking-tight text-white sm:mt-4 sm:text-lg">
+              Closed Android Beta
+            </h3>
+          </div>
+          <p class="mt-2.5 text-xs leading-relaxed text-muted sm:mt-2 sm:text-sm">
+            Early Google Play testing. Follow on <strong class="text-bodyText">YouTube</strong> or <strong class="text-bodyText">TikTok</strong>.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- 7. MULTI-GAME STUDIO SECTION ('MORE FROM MEMEHDEV')                 -->
+    <!-- =================================================================== -->
+    <section id="games" aria-labelledby="games-heading" class="scroll-mt-20 rounded-2xl border-2 border-borderFlat bg-navy p-4 flat-shadow sm:scroll-mt-24 sm:p-8">
+      <div class="mb-4 flex flex-col justify-between gap-2 sm:mb-6 sm:flex-row sm:items-end">
+        <div>
+          <p class="font-pixel text-[10px] uppercase text-slimeCyan">STUDIO ROSTER</p>
+          <h2 id="games-heading" class="mt-1 text-xl font-bold uppercase tracking-tight text-white sm:text-3xl">
+            More from memehdev
+          </h2>
+        </div>
+        <span class="w-fit rounded-md border-2 border-borderFlat bg-matte px-2.5 py-1 font-pixel text-[8px] uppercase text-slimeCyan sm:px-3 sm:text-[9px]">
+          1 ACTIVE &bull; MORE COOKING
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2">
+        <!-- Game #01: Vector Orbit -->
+        <article class="flex flex-col justify-between rounded-xl border-2 border-purple bg-matte p-4 flat-shadow sm:p-5">
+          <div class="flex items-start justify-between gap-2.5 sm:gap-3">
+            <div class="flex min-w-0 items-center gap-3 sm:gap-3.5">
+              <!-- Flat Geometric Vector Orbit Icon -->
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-2 border-borderFlat bg-navy p-1.5 sm:h-12 sm:w-12">
+                <svg viewBox="0 0 40 40" class="h-full w-full" fill="none" aria-hidden="true">
+                  <circle cx="20" cy="20" r="14" stroke="#8B2CF5" stroke-width="4" stroke-dasharray="70 18" stroke-linecap="butt"/>
+                  <circle cx="20" cy="20" r="3" fill="#FFFFFF"/>
+                  <circle cx="10" cy="29" r="4.5" fill="#00F0FF"/>
+                </svg>
+              </span>
+              <div class="min-w-0">
+                <p class="font-pixel text-[8px] uppercase text-slimeCyan sm:text-[9px]">GAME #01</p>
+                <h3 class="text-lg font-bold uppercase tracking-tight text-white sm:text-xl">Vector Orbit</h3>
+              </div>
+            </div>
+            <span class="shrink-0 rounded border-2 border-purple bg-purple/20 px-2 py-0.5 font-pixel text-[8px] uppercase text-white sm:px-2.5 sm:py-1 sm:text-[9px]">
+              IN DEV
+            </span>
+          </div>
+
+          <p class="mt-3 text-xs leading-relaxed text-muted sm:mt-4 sm:text-sm">
+            One-tap orbital arcade action across 4 worlds &amp; 25 stages.
+          </p>
+
+          <div class="mt-4 flex items-center justify-between border-t-2 border-borderFlat pt-3.5 sm:mt-5 sm:pt-4">
+            <span class="font-pixel text-[8px] uppercase text-muted sm:text-[9px]">ANDROID</span>
+            <a href="#vector-orbit" class="font-pixel text-[9px] uppercase text-brightCyan hover:underline sm:text-[10px]">
+              Play Mini-Demo &uarr;
+            </a>
+          </div>
+        </article>
+
+        <!-- Game #02: Secret Prototype (Duplicate this block for future releases!) -->
+        <article class="flex flex-col justify-between rounded-xl border-2 border-dashed border-borderFlat bg-matte/70 p-4 sm:p-5">
+          <div class="flex items-start justify-between gap-2.5 sm:gap-3">
+            <div class="flex min-w-0 items-center gap-3 sm:gap-3.5">
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-2 border-borderFlat bg-navy font-pixel text-sm text-muted sm:h-12 sm:w-12 sm:text-base">
+                ?
+              </span>
+              <div class="min-w-0">
+                <p class="font-pixel text-[8px] uppercase text-muted sm:text-[9px]">GAME #02</p>
+                <h3 class="text-lg font-bold uppercase tracking-tight text-muted sm:text-xl">Secret Prototype</h3>
+              </div>
+            </div>
+            <span class="shrink-0 rounded border-2 border-borderFlat bg-navy px-2 py-0.5 font-pixel text-[8px] uppercase text-muted sm:px-2.5 sm:py-1 sm:text-[9px]">
+              LOCKED
+            </span>
+          </div>
+
+          <p class="mt-3 text-xs leading-relaxed text-muted sm:mt-4 sm:text-sm">
+            Cooking in the lab. Follow <strong class="text-bodyText">@memehdev</strong> for early prototypes.
+          </p>
+
+          <div class="mt-4 flex items-center justify-between border-t-2 border-borderFlat pt-3.5 sm:mt-5 sm:pt-4">
+            <span class="font-pixel text-[8px] uppercase text-muted sm:text-[9px]">TBA</span>
+            <span class="font-pixel text-[8px] uppercase text-muted sm:text-[9px]">SOON&#8482;</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 8. CLEAN FOOTER + DOWNLOAD INDEX.HTML + PRIVACY POLICY MODAL          -->
+  <!-- ===================================================================== -->
+  <footer class="mt-8 border-t-2 border-borderFlat bg-navy sm:mt-10">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-6 text-center sm:flex-row sm:px-6 sm:py-7 sm:text-left">
+      <div>
+        <p class="text-xs text-muted sm:text-sm">
+          &copy; <span id="footerYear">2026</span> <strong class="font-pixel text-[11px] text-white sm:text-xs">memehdev</strong> &mdash; Solo indie game studio
+        </p>
+      </div>
+
+      <div class="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-3">
+        <!-- Downloads this exact self-contained HTML file as index.html -->
+        <button
+          id="downloadHtmlBtn"
+          type="button"
+          class="flat-btn inline-flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-slimeCyan bg-matte px-3.5 py-2.5 font-pixel text-[10px] uppercase text-slimeCyan flat-shadow hover:bg-slimeCyan hover:text-matte sm:w-auto sm:py-2"
+        >
+          &#8595; Download index.html
+        </button>
+
+        <button
+          id="privacyBtn"
+          type="button"
+          class="w-full rounded-lg border-2 border-borderFlat bg-matte px-3.5 py-2.5 font-pixel text-[10px] uppercase text-muted transition-colors hover:border-white hover:text-white sm:w-auto sm:py-2"
+        >
+          Privacy Policy
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Custom Privacy Policy Modal (Zero alert()/confirm() used) -->
+  <div
+    id="privacyModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="privacyModalTitle"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-matte/90 p-4"
+  >
+    <div class="w-full max-w-lg rounded-2xl border-2 border-borderFlat bg-navy p-6 flat-shadow-purple">
+      <div class="flex items-center justify-between gap-4 border-b-2 border-borderFlat pb-3">
+        <h3 id="privacyModalTitle" class="font-pixel text-sm uppercase text-slimeCyan">
+          Privacy Policy
+        </h3>
+        <button
+          id="privacyCloseBtn"
+          type="button"
+          aria-label="Close privacy policy dialog"
+          class="flat-btn rounded-md border-2 border-borderFlat bg-matte px-2.5 py-1 font-pixel text-xs text-muted hover:border-slimeCyan hover:text-white"
+        >
+          X
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-3 text-sm leading-relaxed text-bodyText">
+        <p>
+          <strong class="text-white">Website Data:</strong> This <span class="font-pixel text-xs text-slimeCyan">memehdev</span> landing page does not collect emails, personal data, or third-party tracking cookies. Your mini-demo high score is stored strictly on your own device via browser local storage.
+        </p>
+        <p>
+          <strong class="text-white">Vector Orbit (Android):</strong> Before closed testing and Google Play release, this section will be updated with full details covering optional rewarded ads, Google Play Billing for in-app purchases, and crash/analytics disclosures.
+        </p>
+        <p class="text-xs text-muted">
+          Questions or tester feedback? Reach out via the official @memehdev social channels linked on this page.
+        </p>
+      </div>
+
+      <div class="mt-6 flex justify-end">
+        <button
+          id="privacyConfirmBtn"
+          type="button"
+          class="flat-btn rounded-lg border-2 border-white/20 bg-purple px-4 py-2 font-pixel text-[10px] uppercase text-white flat-shadow"
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification for Download confirmation (Zero alert() used) -->
+  <div
+    id="toastBox"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 rounded-xl border-2 border-slimeCyan bg-navy px-4 py-2.5 font-pixel text-[10px] uppercase text-slimeCyan opacity-0 transition-all duration-200 flat-shadow"
+  >
+    Saved index.html!
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPT: EASY CUSTOMIZATION CONFIG, MASCOT, 4 WORLDS & PLAYABLE DEMO   -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. EASY SITE CONFIGURATION — EDIT YOUR LINKS & TRAILER ID HERE!
+     * =========================================================================
+     */
+
+    // Paste your 11-character YouTube Video or Short ID here:
+    //   From youtube.com/shorts/AbCdEf12345  -->  const YOUTUBE_VIDEO_ID = "AbCdEf12345";
+    //   From youtube.com/watch?v=AbCdEf12345 -->  const YOUTUBE_VIDEO_ID = "AbCdEf12345";
+    // Leave empty ("") to show the styled "Gameplay Trailer Dropping Soon" screen.
+    const YOUTUBE_VIDEO_ID = "";
+
+    // Update any of your social handles/URLs below:
+    const SITE_CONFIG = {
+      socials: {
+        youtube:   "https://www.youtube.com/@memehdev",       // <-- Edit your YouTube channel URL here
+        tiktok:    "https://www.tiktok.com/@memeh.dev",       // <-- Edit your TikTok handle here
+        instagram: "https://www.instagram.com/memehdev",      // <-- Edit your Instagram handle here
+        facebook:  "https://www.facebook.com/memehdev",       // <-- Edit your Facebook Page URL here
+      },
+    };
+
+    /**
+     * =========================================================================
+     * 2. FOUR VISUAL WORLDS DATA (MATCHED TO IN-GAME LOOK + 2 / 3 ORBITS)
+     *    Cyber Synth, Voxel Realm, and Cyber-Fauna use 2 orbits;
+     *    Solar System uses 3 orbits.
+     *    Optional: Add `screenshot: "world1.png"` etc. once you capture phone shots!
+     * =========================================================================
+     */
+    const WORLDS = [
+      {
+        id: "cyber-synth",
+        name: "Cyber Synth",
+        orbits: 2,
+        index: "WORLD 01 / 04 · 2 ORBITS",
+        tagline: "NEON SECTOR · 2 ORBITS",
+        desc: "Neon grid horizons, ringed synth planets, and 2 high-speed orbits.",
+        bg: "#0B0D1D",
+        ringColor: "rgba(92, 225, 230, 0.28)",
+        activeRingColor: "#00F0FF",
+        hazardColor: "#8B2CF5",
+        shardColor: "#00F0FF",
+        orbColor: "#00F0FF",
+        accent: "#00F0FF",
+        isVoxel: false,
+        swatches: [
+          { hex: "#0B0D1D", name: "Synth Void" },
+          { hex: "#8B2CF5", name: "Electric Purple" },
+          { hex: "#00F0FF", name: "Neon Cyan" },
+        ],
+        screenshot: "world1.jpg", // Drop world1.jpg next to index.html to show your real screenshot
+        artSvg: `
+          <svg viewBox="0 0 640 400" class="h-full w-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="640" height="400" fill="#0B0D1D"/>
+            <!-- Subtle Synth Perspective Grid Floor & Sky Stars (matching Neon Sector footage) -->
+            <g stroke="#1C2447" stroke-width="1">
+              <line x1="0" y1="270" x2="640" y2="270"/>
+              <line x1="0" y1="305" x2="640" y2="305"/>
+              <line x1="0" y1="348" x2="640" y2="348"/>
+              <line x1="320" y1="270" x2="320" y2="400"/>
+              <line x1="250" y1="270" x2="120" y2="400"/>
+              <line x1="390" y1="270" x2="520" y2="400"/>
+              <line x1="180" y1="270" x2="-40" y2="400"/>
+              <line x1="460" y1="270" x2="680" y2="400"/>
+            </g>
+            <!-- Crisp star dots -->
+            <rect x="62" y="48" width="3" height="3" fill="#5CE1E6"/>
+            <rect x="132" y="96" width="2" height="2" fill="#FFFFFF"/>
+            <rect x="210" y="42" width="2" height="2" fill="#8B2CF5"/>
+            <rect x="520" y="218" width="3" height="3" fill="#00F0FF"/>
+            <rect x="86" y="220" width="2" height="2" fill="#FFFFFF"/>
+            <!-- Top-Right Ringed Neon Planet (matching in-game Cyber Synth corner) -->
+            <circle cx="548" cy="64" r="30" fill="#171E42" stroke="#00F0FF" stroke-width="2"/>
+            <ellipse cx="548" cy="64" rx="64" ry="14" transform="rotate(-22 548 64)" stroke="#8B2CF5" stroke-width="4"/>
+            <ellipse cx="548" cy="64" rx="50" ry="9" transform="rotate(-22 548 64)" stroke="#00F0FF" stroke-opacity="0.65" stroke-width="1.5"/>
+            <!-- 2 Concentric Neon Sector Orbital Rings -->
+            <circle cx="320" cy="200" r="88" stroke="#00F0FF" stroke-width="2.5"/>
+            <circle cx="320" cy="200" r="154" stroke="#5CE1E6" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="10 8"/>
+            <!-- Solid Electric Purple Obstacle Arcs on the 2 Orbits -->
+            <path d="M 320 46 A 154 154 0 0 1 454 124" stroke="#8B2CF5" stroke-width="16" stroke-linecap="butt"/>
+            <path d="M 232 200 A 88 88 0 0 1 286 118" stroke="#8B2CF5" stroke-width="14" stroke-linecap="butt"/>
+            <path d="M 380 342 A 154 154 0 0 1 206 304" stroke="#8B2CF5" stroke-width="16" stroke-linecap="butt"/>
+            <!-- Dashed Jump Line + Cyan Orb + Diamond Shards -->
+            <path d="M 398 158 L 456 128" stroke="#00F0FF" stroke-width="2.5" stroke-dasharray="5 5"/>
+            <circle cx="404" cy="174" r="12" fill="#00F0FF"/>
+            <circle cx="404" cy="174" r="5" fill="#FFFFFF"/>
+            <polygon points="214,88 223,97 214,106 205,97" fill="#00F0FF"/>
+            <polygon points="320,278 329,287 320,296 311,287" fill="#00F0FF"/>
+            <!-- Central Core -->
+            <circle cx="320" cy="200" r="16" fill="#171E42" stroke="#00F0FF" stroke-width="2.5"/>
+            <circle cx="320" cy="200" r="6" fill="#FFFFFF"/>
+          </svg>`,
+      },
+      {
+        id: "voxel-realm",
+        name: "Voxel Realm",
+        orbits: 2,
+        index: "WORLD 02 / 04 · 2 ORBITS",
+        tagline: "SUNLIT OVERWORLD & DEEP CAVERN · 2 ORBITS",
+        desc: "Pixel skies to ore-veined caverns with a mint voxel cube on 2 tracks.",
+        bg: "#161B26",
+        ringColor: "rgba(148, 163, 184, 0.35)",
+        activeRingColor: "#4ADE80",
+        hazardColor: "#D97706",
+        shardColor: "#38BDF8",
+        orbColor: "#4ADE80",
+        accent: "#4ADE80",
+        isVoxel: true,
+        swatches: [
+          { hex: "#2E6F9E", name: "Overworld Sky" },
+          { hex: "#4ADE80", name: "Voxel Mint" },
+          { hex: "#5C4033", name: "Brick & Stone" },
+        ],
+        screenshot: "world2.jpg", // Drop world2.jpg next to index.html to show your real screenshot
+        artSvg: `
+          <svg viewBox="0 0 640 400" class="h-full w-full pixel-art" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Sunlit Overworld upper pixel sky transitioning into Deep Cavern stone blocks (matching footage 00:02-00:05) -->
+            <rect width="640" height="220" fill="#234F73"/>
+            <rect y="160" width="640" height="60" fill="#1A3A57"/>
+            <rect y="220" width="640" height="180" fill="#181D29"/>
+            <!-- Chunky White Pixel Clouds (matching Stage 01 Sunlit Overworld) -->
+            <g fill="#E2E8F0">
+              <rect x="36" y="34" width="96" height="20"/><rect x="56" y="18" width="52" height="16"/>
+              <rect x="468" y="48" width="120" height="20"/><rect x="496" y="32" width="64" height="16"/>
+              <rect x="248" y="28" width="76" height="14"/>
+            </g>
+            <!-- Stepped Pixel Grass & Dirt Terrain Horizon -->
+            <rect x="0" y="204" width="168" height="16" fill="#3FA34D"/>
+            <rect x="44" y="188" width="84" height="16" fill="#4ADE80"/>
+            <rect x="472" y="204" width="168" height="16" fill="#3FA34D"/>
+            <rect x="516" y="188" width="96" height="16" fill="#4ADE80"/>
+            <!-- Dark Stone & Brown Brick Voxel Cavern Blocks with Ore Pixels (matching Tutorial & Deep Cavern) -->
+            <g fill="#222938">
+              <rect x="0" y="220" width="32" height="32"/><rect x="64" y="220" width="32" height="32"/>
+              <rect x="544" y="220" width="32" height="32"/><rect x="608" y="252" width="32" height="32"/>
+              <rect x="32" y="284" width="32" height="32"/><rect x="576" y="316" width="32" height="32"/>
+              <rect x="0" y="348" width="32" height="32"/><rect x="96" y="348" width="32" height="32"/>
+              <rect x="512" y="348" width="32" height="32"/>
+            </g>
+            <g fill="#3E2B22">
+              <rect x="32" y="220" width="32" height="32"/><rect x="96" y="252" width="32" height="32"/>
+              <rect x="576" y="220" width="32" height="32"/><rect x="512" y="284" width="32" height="32"/>
+            </g>
+            <!-- Glowing Voxel Ore Pixels (diamond cyan, emerald green, amber gold) -->
+            <rect x="40" y="294" width="10" height="10" fill="#38BDF8"/>
+            <rect x="524" y="294" width="10" height="10" fill="#4ADE80"/>
+            <rect x="584" y="326" width="10" height="10" fill="#F59E0B"/>
+            <rect x="104" y="358" width="10" height="10" fill="#38BDF8"/>
+            <!-- 2 Chunky Segmented Voxel Orbital Tracks -->
+            <circle cx="320" cy="204" r="88" stroke="#4ADE80" stroke-width="8" stroke-dasharray="14 8"/>
+            <circle cx="320" cy="204" r="150" stroke="#94A3B8" stroke-opacity="0.45" stroke-width="8" stroke-dasharray="16 10"/>
+            <!-- Blocky Amber/Stone Voxel Obstacle Segments on the 2 Orbits -->
+            <path d="M 218 96 A 150 150 0 0 1 364 60" stroke="#D97706" stroke-width="18" stroke-dasharray="16 4"/>
+            <path d="M 380 268 A 88 88 0 0 1 258 266" stroke="#D97706" stroke-width="16" stroke-dasharray="14 4"/>
+            <!-- Mint Voxel Cube Orb & Blocky Shards (matching video 00:02) -->
+            <rect x="394" y="160" width="24" height="24" fill="#4ADE80" stroke="#0B0B12" stroke-width="3"/>
+            <rect x="402" y="168" width="8" height="8" fill="#FFFFFF"/>
+            <rect x="380" y="138" width="12" height="12" fill="#4ADE80" fill-opacity="0.5"/>
+            <rect x="164" y="200" width="16" height="16" fill="#38BDF8" stroke="#0B0B12" stroke-width="2"/>
+            <rect x="454" y="256" width="16" height="16" fill="#38BDF8" stroke="#0B0B12" stroke-width="2"/>
+            <!-- Blocky Central Core -->
+            <rect x="304" y="188" width="32" height="32" fill="#2A3244" stroke="#4ADE80" stroke-width="3"/>
+            <rect x="314" y="198" width="12" height="12" fill="#FFFFFF"/>
+          </svg>`,
+      },
+      {
+        id: "solar-system",
+        name: "Solar System",
+        orbits: 3,
+        index: "WORLD 03 / 04 · 3 ORBITS",
+        tagline: "GAS GIANT RINGS & ASTEROID BELT · 3 ORBITS",
+        desc: "Blazing Sun core, ringed gas giants, asteroids, and 3 planetary orbits.",
+        bg: "#0A0C18",
+        ringColor: "rgba(255, 184, 0, 0.25)",
+        activeRingColor: "#FFB800",
+        hazardColor: "#F97316",
+        shardColor: "#5CE1E6",
+        orbColor: "#5CE1E6",
+        accent: "#FFB800",
+        isVoxel: false,
+        swatches: [
+          { hex: "#0A0C18", name: "Deep Cosmos" },
+          { hex: "#FFB800", name: "Solar Gold" },
+          { hex: "#5CE1E6", name: "Orbital Ice" },
+        ],
+        screenshot: "world3.jpg", // Drop world3.jpg next to index.html to show your real screenshot
+        artSvg: `
+          <svg viewBox="0 0 640 400" class="h-full w-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="640" height="400" fill="#0A0C18"/>
+            <!-- Deep Starfield -->
+            <rect x="52" y="48" width="3" height="3" fill="#FFFFFF"/>
+            <rect x="116" y="128" width="2" height="2" fill="#5CE1E6"/>
+            <rect x="92" y="330" width="3" height="3" fill="#FFB800"/>
+            <rect x="562" y="318" width="3" height="3" fill="#FFFFFF"/>
+            <rect x="448" y="42" width="2" height="2" fill="#FFB800"/>
+            <rect x="206" y="358" width="2" height="2" fill="#FFFFFF"/>
+            <!-- Upper-Right Ringed Gas Giant (matching Stage 01 Gas Giant Rings) -->
+            <circle cx="536" cy="76" r="28" fill="#2A2652" stroke="#5CE1E6" stroke-width="1.5"/>
+            <ellipse cx="536" cy="76" rx="66" ry="15" transform="rotate(-18 536 76)" stroke="#FFB800" stroke-width="4"/>
+            <ellipse cx="536" cy="76" rx="50" ry="10" transform="rotate(-18 536 76)" stroke="#5CE1E6" stroke-opacity="0.6" stroke-width="1.5"/>
+            <!-- Rocky Asteroids in corners (matching Stage 02/03 Asteroid & Inner Rocky Belt) -->
+            <polygon points="62,256 84,244 98,262 82,278 58,270" fill="#272438" stroke="#F97316" stroke-opacity="0.7" stroke-width="1.5"/>
+            <polygon points="528,284 548,274 560,290 544,304 524,296" fill="#272438" stroke="#FFB800" stroke-opacity="0.65" stroke-width="1.5"/>
+            <!-- Blazing Golden Solar Core (matching Tutorial 00:06) -->
+            <circle cx="320" cy="200" r="28" fill="#F97316" fill-opacity="0.32"/>
+            <circle cx="320" cy="200" r="18" fill="#FFB800"/>
+            <circle cx="320" cy="200" r="9" fill="#FFF7CC"/>
+            <!-- 3 Concentric Planetary Orbits -->
+            <circle cx="320" cy="200" r="68" stroke="#FFB800" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="8 6"/>
+            <circle cx="320" cy="200" r="118" stroke="#FFB800" stroke-width="2.5"/>
+            <circle cx="320" cy="200" r="168" stroke="#5CE1E6" stroke-opacity="0.35" stroke-width="2"/>
+            <!-- Solid Solar-Orange Obstacle Arcs across all 3 Orbits -->
+            <path d="M 320 32 A 168 168 0 0 1 464 114" stroke="#F97316" stroke-width="14"/>
+            <path d="M 208 238 A 118 118 0 0 1 242 110" stroke="#F97316" stroke-width="14"/>
+            <path d="M 382 228 A 68 68 0 0 1 294 264" stroke="#FFB800" stroke-width="12"/>
+            <!-- Orbital Ice Orb + Diamond Shards -->
+            <circle cx="424" cy="256" r="11" fill="#5CE1E6"/>
+            <circle cx="424" cy="256" r="4.5" fill="#FFFFFF"/>
+            <polygon points="320,124 328,132 320,140 312,132" fill="#5CE1E6"/>
+            <polygon points="158,236 166,244 158,252 150,244" fill="#5CE1E6"/>
+          </svg>`,
+      },
+      {
+        id: "cyber-fauna",
+        name: "Cyber-Fauna",
+        orbits: 2,
+        index: "WORLD 04 / 04 · 2 ORBITS",
+        tagline: "SAVANNA PULSE & NEON JUNGLE · 2 ORBITS",
+        desc: "Savanna horizons & neon jungle fireflies across 2 bio-emerald lanes.",
+        bg: "#071713",
+        ringColor: "rgba(52, 211, 153, 0.28)",
+        activeRingColor: "#34D399",
+        hazardColor: "#F59E0B",
+        shardColor: "#34D399",
+        orbColor: "#34D399",
+        accent: "#34D399",
+        isVoxel: false,
+        swatches: [
+          { hex: "#071713", name: "Jungle Canopy" },
+          { hex: "#34D399", name: "Bio Emerald" },
+          { hex: "#F59E0B", name: "Savanna Pulse" },
+        ],
+        screenshot: "world4.jpg", // Drop world4.jpg next to index.html to show your real screenshot
+        artSvg: `
+          <svg viewBox="0 0 640 400" class="h-full w-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="640" height="400" fill="#071713"/>
+            <!-- Dark Neon Jungle Leaf Silhouettes at top corners (matching Stage 02 Neon Jungle) -->
+            <path d="M0 0 Q88 44 46 142 Q16 92 0 68 Z" fill="#0E3026" stroke="#34D399" stroke-opacity="0.4" stroke-width="1.5"/>
+            <path d="M640 0 Q552 44 594 142 Q624 92 640 68 Z" fill="#0E3026" stroke="#34D399" stroke-opacity="0.4" stroke-width="1.5"/>
+            <!-- Savanna Horizon & Acacia Silhouettes along bottom (matching Stage 01 Savanna Pulse) -->
+            <path d="M0 344 Q160 308 320 336 T640 322 L640 400 L0 400 Z" fill="#0C261E"/>
+            <rect x="74" y="276" width="8" height="58" fill="#133A2E"/>
+            <ellipse cx="78" cy="274" rx="44" ry="11" fill="#184C3C"/>
+            <rect x="558" y="266" width="8" height="64" fill="#133A2E"/>
+            <ellipse cx="562" cy="264" rx="48" ry="12" fill="#184C3C"/>
+            <!-- Glowing Bioluminescent Spores / Fireflies (matching footage 00:10-00:13) -->
+            <circle cx="118" cy="94" r="3" fill="#34D399"/>
+            <circle cx="152" cy="146" r="2" fill="#F59E0B"/>
+            <circle cx="516" cy="108" r="3" fill="#F59E0B"/>
+            <circle cx="486" cy="272" r="2.5" fill="#34D399"/>
+            <circle cx="166" cy="288" r="2.5" fill="#34D399"/>
+            <!-- 2 Concentric Bio-Emerald Orbital Tracks -->
+            <circle cx="320" cy="196" r="88" stroke="#34D399" stroke-width="2.5"/>
+            <circle cx="320" cy="196" r="154" stroke="#34D399" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="14 8"/>
+            <!-- Warm Savanna-Amber & Bio-Pulse Obstacle Arcs on the 2 Orbits -->
+            <path d="M 176 142 A 154 154 0 0 1 320 42" stroke="#F59E0B" stroke-width="16"/>
+            <path d="M 408 196 A 88 88 0 0 1 334 282" stroke="#F59E0B" stroke-width="14"/>
+            <path d="M 432 302 A 154 154 0 0 1 286 346" stroke="#8B2CF5" stroke-width="14"/>
+            <!-- Bio-Emerald Core, Orb & Diamond Shards -->
+            <polygon points="320,180 336,196 320,212 304,196" fill="#0E3026" stroke="#34D399" stroke-width="2.5"/>
+            <circle cx="320" cy="196" r="5" fill="#F59E0B"/>
+            <circle cx="242" cy="238" r="12" fill="#34D399"/>
+            <circle cx="242" cy="238" r="5" fill="#FFFFFF"/>
+            <polygon points="444,104 453,113 444,122 435,113" fill="#34D399"/>
+            <polygon points="320,98 329,107 320,116 311,107" fill="#F59E0B"/>
+          </svg>`,
+      },
+    ];
+
+    let activeWorldIndex = 0;
+    let syncDemoOrbitCount = null;
+    const loadedWorldShots = {};
+
+    /**
+     * =========================================================================
+     * 3. INTERACTIVE CYAN PIXEL SLIME MASCOT (5 EXPRESSIONS + DEV QUIPS)
+     * =========================================================================
+     */
+    const SLIME_EXPRESSIONS = [
+      {
+        name: "Deadpan",
+        quip: "solo dev.",
+        svg: `
+          <svg viewBox="0 0 20 20" class="h-full w-full pixel-art" xmlns="http://www.w3.org/2000/svg">
+            <rect x="6" y="4" width="8" height="1" fill="#0B0B12"/>
+            <rect x="4" y="5" width="2" height="1" fill="#0B0B12"/><rect x="14" y="5" width="2" height="1" fill="#0B0B12"/>
+            <rect x="3" y="6" width="1" height="2" fill="#0B0B12"/><rect x="16" y="6" width="1" height="2" fill="#0B0B12"/>
+            <rect x="2" y="8" width="1" height="6" fill="#0B0B12"/><rect x="17" y="8" width="1" height="6" fill="#0B0B12"/>
+            <rect x="3" y="14" width="2" height="1" fill="#0B0B12"/><rect x="15" y="14" width="2" height="1" fill="#0B0B12"/>
+            <rect x="5" y="15" width="2" height="2" fill="#0B0B12"/><rect x="13" y="15" width="2" height="2" fill="#0B0B12"/>
+            <rect x="7" y="15" width="6" height="1" fill="#0B0B12"/>
+            <rect x="6" y="5" width="8" height="1" fill="#5CE1E6"/>
+            <rect x="4" y="6" width="12" height="2" fill="#5CE1E6"/>
+            <rect x="3" y="8" width="14" height="5" fill="#5CE1E6"/>
+            <rect x="3" y="13" width="14" height="1" fill="#35A8AE"/>
+            <rect x="5" y="14" width="10" height="1" fill="#35A8AE"/>
+            <rect x="5" y="15" width="1" height="1" fill="#5CE1E6"/><rect x="14" y="15" width="1" height="1" fill="#5CE1E6"/>
+            <rect x="4" y="11" width="2" height="1" fill="#FF6B8B"/><rect x="14" y="11" width="2" height="1" fill="#FF6B8B"/>
+            <rect x="5" y="10" width="3" height="1" fill="#0B0B12"/><rect x="12" y="10" width="3" height="1" fill="#0B0B12"/>
+            <rect x="9" y="11" width="2" height="1" fill="#0B0B12"/>
+          </svg>`,
+      },
+      {
+        name: "Shocked",
+        quip: "stage 5 broke me.",
+        svg: `
+          <svg viewBox="0 0 20 20" class="h-full w-full pixel-art" xmlns="http://www.w3.org/2000/svg">
+            <rect x="9" y="0" width="2" height="3" fill="#FFE600"/>
+            <rect x="4" y="1" width="1" height="1" fill="#FFE600"/><rect x="5" y="2" width="1" height="1" fill="#FFE600"/>
+            <rect x="15" y="1" width="1" height="1" fill="#FFE600"/><rect x="14" y="2" width="1" height="1" fill="#FFE600"/>
+            <rect x="6" y="4" width="8" height="1" fill="#0B0B12"/>
+            <rect x="4" y="5" width="2" height="1" fill="#0B0B12"/><rect x="14" y="5" width="2" height="1" fill="#0B0B12"/>
+            <rect x="3" y="6" width="1" height="2" fill="#0B0B12"/><rect x="16" y="6" width="1" height="2" fill="#0B0B12"/>
+            <rect x="2" y="8" width="1" height="6" fill="#0B0B12"/><rect x="17" y="8" width="1" height="6" fill="#0B0B12"/>
+            <rect x="3" y="14" width="2" height="1" fill="#0B0B12"/><rect x="15" y="14" width="2" height="1" fill="#0B0B12"/>
+            <rect x="5" y="15" width="2" height="2" fill="#0B0B12"/><rect x="13" y="15" width="2" height="2" fill="#0B0B12"/>
+            <rect x="7" y="15" width="6" height="1" fill="#0B0B12"/>
+            <rect x="6" y="5" width="8" height="1" fill="#5CE1E6"/>
+            <rect x="4" y="6" width="12" height="2" fill="#5CE1E6"/>
+            <rect x="3" y="8" width="14" height="5" fill="#5CE1E6"/>
+            <rect x="3" y="13" width="14" height="1" fill="#35A8AE"/>
+            <rect x="5" y="14" width="10" height="1" fill="#35A8AE"/>
+            <rect x="5" y="15" width="1" height="1" fill="#5CE1E6"/><rect x="14" y="15" width="1" height="1" fill="#5CE1E6"/>
+            <rect x="4" y="11" width="2" height="1" fill="#FF6B8B"/><rect x="14" y="11" width="2" height="1" fill="#FF6B8B"/>
+            <rect x="5" y="8" width="3" height="3" fill="#FFFFFF"/><rect x="6" y="9" width="1" height="1" fill="#0B0B12"/>
+            <rect x="12" y="8" width="3" height="3" fill="#FFFFFF"/><rect x="13" y="9" width="1" height="1" fill="#0B0B12"/>
+            <rect x="9" y="11" width="2" height="2" fill="#0B0B12"/>
+          </svg>`,
+      },
+      {
+        name: "Panicking",
+        quip: "one tap. zero mercy.",
+        svg: `
+          <svg viewBox="0 0 20 20" class="h-full w-full pixel-art" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="2" height="2" fill="#FFFFFF"/>
+            <rect x="1" y="5" width="2" height="1" fill="#FFFFFF"/>
+            <rect x="7" y="4" width="8" height="1" fill="#0B0B12"/>
+            <rect x="5" y="5" width="2" height="1" fill="#0B0B12"/><rect x="15" y="5" width="2" height="1" fill="#0B0B12"/>
+            <rect x="4" y="6" width="1" height="2" fill="#0B0B12"/><rect x="17" y="6" width="1" height="2" fill="#0B0B12"/>
+            <rect x="3" y="8" width="1" height="6" fill="#0B0B12"/><rect x="18" y="8" width="1" height="6" fill="#0B0B12"/>
+            <rect x="4" y="14" width="2" height="1" fill="#0B0B12"/><rect x="16" y="14" width="2" height="1" fill="#0B0B12"/>
+            <rect x="5" y="15" width="2" height="2" fill="#0B0B12"/><rect x="15" y="15" width="2" height="2" fill="#0B0B12"/>
+            <rect x="7" y="15" width="8" height="1" fill="#0B0B12"/>
+            <rect x="7" y="5" width="8" height="1" fill="#5CE1E6"/>
+            <rect x="5" y="6" width="12" height="2" fill="#5CE1E6"/>
+            <rect x="4" y="8" width="14" height="5" fill="#5CE1E6"/>
+            <rect x="4" y="13" width="14" height="1" fill="#35A8AE"/>
+            <rect x="6" y="14" width="10" height="1" fill="#35A8AE"/>
+            <rect x="5" y="11" width="2" height="1" fill="#FF6B8B"/><rect x="15" y="11" width="2" height="1" fill="#FF6B8B"/>
+            <rect x="6" y="8" width="3" height="3" fill="#FFFFFF"/><rect x="8" y="9" width="1" height="1" fill="#0B0B12"/>
+            <rect x="12" y="7" width="3" height="3" fill="#FFFFFF"/><rect x="13" y="9" width="1" height="1" fill="#0B0B12"/>
+            <rect x="9" y="12" width="1" height="1" fill="#0B0B12"/><rect x="10" y="11" width="1" height="1" fill="#0B0B12"/>
+            <rect x="11" y="12" width="1" height="1" fill="#0B0B12"/><rect x="12" y="11" width="1" height="1" fill="#0B0B12"/>
+          </svg>`,
+      },
+      {
+        name: "Celebrating",
+        quip: "coming soon to android.",
+        svg: `
+          <svg viewBox="0 0 20 20" class="h-full w-full pixel-art" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="3" height="1" fill="#FFE600"/><rect x="3" y="1" width="1" height="3" fill="#FFE600"/>
+            <rect x="15" y="2" width="3" height="1" fill="#FFE600"/><rect x="16" y="1" width="1" height="3" fill="#FFE600"/>
+            <rect x="6" y="3" width="8" height="1" fill="#0B0B12"/>
+            <rect x="4" y="4" width="2" height="1" fill="#0B0B12"/><rect x="14" y="4" width="2" height="1" fill="#0B0B12"/>
+            <rect x="3" y="5" width="1" height="2" fill="#0B0B12"/><rect x="16" y="5" width="1" height="2" fill="#0B0B12"/>
+            <rect x="2" y="7" width="1" height="6" fill="#0B0B12"/><rect x="17" y="7" width="1" height="6" fill="#0B0B12"/>
+            <rect x="3" y="13" width="2" height="1" fill="#0B0B12"/><rect x="15" y="13" width="2" height="1" fill="#0B0B12"/>
+            <rect x="5" y="14" width="2" height="2" fill="#0B0B12"/><rect x="13" y="14" width="2" height="2" fill="#0B0B12"/>
+            <rect x="7" y="14" width="6" height="1" fill="#0B0B12"/>
+            <rect x="6" y="4" width="8" height="1" fill="#5CE1E6"/>
+            <rect x="4" y="5" width="12" height="2" fill="#5CE1E6"/>
+            <rect x="3" y="7" width="14" height="5" fill="#5CE1E6"/>
+            <rect x="3" y="12" width="14" height="1" fill="#35A8AE"/>
+            <rect x="5" y="13" width="10" height="1" fill="#35A8AE"/>
+            <rect x="5" y="14" width="1" height="1" fill="#5CE1E6"/><rect x="14" y="14" width="1" height="1" fill="#5CE1E6"/>
+            <rect x="4" y="10" width="2" height="1" fill="#FF6B8B"/><rect x="14" y="10" width="2" height="1" fill="#FF6B8B"/>
+            <rect x="6" y="8" width="2" height="1" fill="#0B0B12"/><rect x="5" y="9" width="1" height="1" fill="#0B0B12"/><rect x="8" y="9" width="1" height="1" fill="#0B0B12"/>
+            <rect x="12" y="8" width="2" height="1" fill="#0B0B12"/><rect x="11" y="9" width="1" height="1" fill="#0B0B12"/><rect x="14" y="9" width="1" height="1" fill="#0B0B12"/>
+            <rect x="8" y="10" width="4" height="1" fill="#0B0B12"/><rect x="9" y="11" width="2" height="1" fill="#0B0B12"/>
+          </svg>`,
+      },
+      {
+        name: "Defeated",
+        quip: "pain.",
+        svg: `
+          <svg viewBox="0 0 20 20" class="h-full w-full pixel-art" xmlns="http://www.w3.org/2000/svg">
+            <rect x="9" y="2" width="2" height="3" fill="#FFFFFF"/>
+            <rect x="8" y="3" width="4" height="2" fill="#FFFFFF"/>
+            <rect x="9" y="6" width="1" height="1" fill="#FFFFFF"/>
+            <rect x="5" y="10" width="10" height="1" fill="#0B0B12"/>
+            <rect x="3" y="11" width="2" height="1" fill="#0B0B12"/><rect x="15" y="11" width="2" height="1" fill="#0B0B12"/>
+            <rect x="2" y="12" width="1" height="2" fill="#0B0B12"/><rect x="17" y="12" width="1" height="2" fill="#0B0B12"/>
+            <rect x="1" y="14" width="1" height="2" fill="#0B0B12"/><rect x="18" y="14" width="1" height="2" fill="#0B0B12"/>
+            <rect x="2" y="16" width="16" height="1" fill="#0B0B12"/>
+            <rect x="5" y="11" width="10" height="1" fill="#5CE1E6"/>
+            <rect x="3" y="12" width="14" height="2" fill="#5CE1E6"/>
+            <rect x="2" y="14" width="16" height="1" fill="#5CE1E6"/>
+            <rect x="2" y="15" width="16" height="1" fill="#35A8AE"/>
+            <rect x="4" y="14" width="2" height="1" fill="#FF6B8B"/><rect x="14" y="14" width="2" height="1" fill="#FF6B8B"/>
+            <rect x="6" y="12" width="1" height="1" fill="#0B0B12"/><rect x="8" y="12" width="1" height="1" fill="#0B0B12"/>
+            <rect x="7" y="13" width="1" height="1" fill="#0B0B12"/>
+            <rect x="11" y="12" width="1" height="1" fill="#0B0B12"/><rect x="13" y="12" width="1" height="1" fill="#0B0B12"/>
+            <rect x="12" y="13" width="1" height="1" fill="#0B0B12"/>
+            <rect x="9" y="14" width="2" height="1" fill="#0B0B12"/>
+          </svg>`,
+      },
+    ];
+
+    /**
+     * Wire up social buttons, hero CTAs, footer year, Privacy modal, and Download button.
+     */
+    function initLinksAndUI() {
+      const socialItems = [
+        {
+          key: "youtube",
+          label: "YouTube",
+          svg: `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`,
+        },
+        {
+          key: "tiktok",
+          label: "TikTok",
+          svg: `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V8.93a6.34 6.34 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2 6.34 6.34 0 0 0 9.49 21.5a6.34 6.34 0 0 0 6.34-6.34V8.73a8.26 8.26 0 0 0 4.76 1.5v-3.4a4.85 4.85 0 0 1-1-.14z"/></svg>`,
+        },
+        {
+          key: "instagram",
+          label: "Instagram",
+          svg: `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4a3.9 3.9 0 0 1-1.4-.9c-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2-.1-1.3-.1-1.6-.1-4.9s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4 1.3-.1 1.6-.1 4.9-.1M12 0C8.7 0 8.3 0 7.1.1 5.8.1 4.9.3 4.1.6c-.8.3-1.5.7-2.2 1.4A6 6 0 0 0 .6 4.1C.3 4.9.1 5.8.1 7.1 0 8.3 0 8.7 0 12s0 3.7.1 4.9c.1 1.3.3 2.2.6 3 .3.8.7 1.5 1.4 2.2.7.7 1.4 1.1 2.2 1.4.8.3 1.7.5 3 .6 1.2.1 1.6.1 4.9.1s3.7 0 4.9-.1c1.3-.1 2.2-.3 3-.6.8-.3 1.5-.7 2.2-1.4.7-.7 1.1-1.4 1.4-2.2.3-.8.5-1.7.6-3 .1-1.2.1-1.6.1-4.9s0-3.7-.1-4.9c-.1-1.3-.3-2.2-.6-3a6 6 0 0 0-1.4-2.2A6 6 0 0 0 19.9.6c-.8-.3-1.7-.5-3-.6C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z"/></svg>`,
+        },
+        {
+          key: "facebook",
+          label: "Facebook",
+          svg: `<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.1C24 5.4 18.6 0 12 0S0 5.4 0 12.1C0 18.1 4.4 23.1 10.1 24v-8.4H7.1v-3.5h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v3h-1.5c-1.5 0-2 .9-2 1.9v2.3h3.3l-.5 3.5h-2.8V24C19.6 23.1 24 18.1 24 12.1z"/></svg>`,
+        },
+      ];
+
+      const row = document.getElementById("socialLinksRow");
+      if (row) {
+        row.innerHTML = socialItems
+          .map(
+            (item) => `
+            <a
+              href="${SITE_CONFIG.socials[item.key]}"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="${item.label}"
+              class="flat-btn inline-flex flex-col items-center justify-center gap-1 whitespace-nowrap rounded-lg border-2 border-borderFlat bg-matte px-1 py-2 text-[8.5px] font-bold uppercase tracking-tight text-bodyText flat-shadow hover:border-slimeCyan hover:text-slimeCyan sm:flex-row sm:gap-1.5 sm:px-3 sm:py-2 sm:text-[11px] sm:tracking-wider"
+            >
+              ${item.svg}
+              <span>${item.label}</span>
+            </a>
+          `
+          )
+          .join("");
+      }
+
+      // Wire Hero & Nav links from SITE_CONFIG
+      const navYt = document.getElementById("navYtBtn");
+      const heroYt = document.getElementById("heroYtBtn");
+      const trailerYt = document.getElementById("trailerYtBtn");
+      if (navYt) navYt.href = SITE_CONFIG.socials.youtube;
+      if (heroYt) heroYt.href = SITE_CONFIG.socials.youtube;
+      if (trailerYt) trailerYt.href = SITE_CONFIG.socials.youtube;
+
+      // Footer year
+      const yearEl = document.getElementById("footerYear");
+      if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+      // Privacy Policy Modal
+      const modal = document.getElementById("privacyModal");
+      const openBtn = document.getElementById("privacyBtn");
+      const closeBtn = document.getElementById("privacyCloseBtn");
+      const confirmBtn = document.getElementById("privacyConfirmBtn");
+
+      const closeModal = () => {
+        if (!modal) return;
+        modal.classList.add("hidden");
+        modal.classList.remove("flex");
+      };
+      if (openBtn && modal) {
+        openBtn.addEventListener("click", () => {
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+        });
+      }
+      if (closeBtn) closeBtn.addEventListener("click", closeModal);
+      if (confirmBtn) confirmBtn.addEventListener("click", closeModal);
+      if (modal) {
+        modal.addEventListener("click", (e) => {
+          if (e.target === modal) closeModal();
+        });
+      }
+
+      // Download live page source as index.html
+      const downloadBtn = document.getElementById("downloadHtmlBtn");
+      const toast = document.getElementById("toastBox");
+      let toastTimer = null;
+
+      if (downloadBtn) {
+        downloadBtn.addEventListener("click", () => {
+          try {
+            const docClone = document.documentElement.cloneNode(true);
+            const cloneToast = docClone.querySelector("#toastBox");
+            if (cloneToast) cloneToast.classList.add("opacity-0", "translate-y-4");
+            const cloneModal = docClone.querySelector("#privacyModal");
+            if (cloneModal) {
+              cloneModal.classList.add("hidden");
+              cloneModal.classList.remove("flex");
+            }
+
+            const htmlContent = "<!DOCTYPE html>\n" + docClone.outerHTML;
+            const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "index.html";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            if (toast) {
+              toast.textContent = "Downloaded index.html!";
+              toast.classList.remove("opacity-0", "translate-y-4");
+              clearTimeout(toastTimer);
+              toastTimer = setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-4");
+              }, 2400);
+            }
+          } catch (err) {
+            if (toast) {
+              toast.textContent = "Copy code from editor to save.";
+              toast.classList.remove("opacity-0", "translate-y-4");
+              clearTimeout(toastTimer);
+              toastTimer = setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-4");
+              }, 2600);
+            }
+          }
+        });
+      }
+    }
+
+    /**
+     * Initialize the interactive cyan pixel slime mascot Easter Egg.
+     */
+    function initMascot() {
+      const trigger = document.getElementById("slimeTrigger");
+      const stage = document.getElementById("slimeStage");
+      const speech = document.getElementById("slimeSpeech");
+      if (!trigger || !stage || !speech) return;
+
+      let idx = 0;
+      let hideTimer = null;
+      stage.innerHTML = SLIME_EXPRESSIONS[0].svg;
+
+      trigger.addEventListener("click", () => {
+        idx = (idx + 1) % SLIME_EXPRESSIONS.length;
+        const exp = SLIME_EXPRESSIONS[idx];
+        stage.innerHTML = exp.svg;
+
+        // Replay squish animation
+        stage.classList.remove("animate-squish");
+        void stage.offsetWidth;
+        stage.classList.add("animate-squish");
+
+        // Show deadpan dev speech bubble
+        speech.textContent = exp.quip;
+        speech.classList.remove("opacity-0");
+        speech.classList.add("opacity-100");
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => {
+          speech.classList.remove("opacity-100");
+          speech.classList.add("opacity-0");
+        }, 2100);
+      });
+    }
+
+    /**
+     * Render either the embedded 9:16 portrait YouTube iframe (if YOUTUBE_VIDEO_ID is set)
+     * or the styled portrait "Gameplay Trailer Dropping Soon" phone screen.
+     */
+    function initTrailerSlot() {
+      const container = document.getElementById("trailerContainer");
+      if (!container) return;
+
+      const videoId = (YOUTUBE_VIDEO_ID || "").trim();
+      if (videoId) {
+        container.innerHTML = `
+          <iframe
+            class="h-full w-full"
+            src="https://www.youtube.com/embed/${encodeURIComponent(videoId)}?rel=0"
+            title="Vector Orbit Official Portrait Gameplay Trailer"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="flex h-full w-full flex-col items-center justify-center bg-matte px-5 py-8 text-center">
+            <!-- Crisp geometric play badge -->
+            <a
+              href="${SITE_CONFIG.socials.youtube}"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Watch @memehdev on YouTube"
+              class="flat-btn mb-4 flex h-14 w-14 items-center justify-center rounded-xl border-2 border-slimeCyan bg-navy text-slimeCyan flat-shadow hover:bg-slimeCyan hover:text-matte"
+            >
+              <svg class="h-6 w-6 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+            </a>
+            <p class="font-pixel text-[11px] uppercase leading-snug tracking-wider text-white">
+              Trailer Dropping Soon
+            </p>
+            <p class="mt-2 text-[11px] leading-relaxed text-muted">
+              Gameplay preview is on the way.
+            </p>
+          </div>
+        `;
+      }
+    }
+
+    /**
+     * Interactive 4 Visual Worlds switcher — updates both the Showcase card
+     * AND live-restyles + updates orbit count (2 vs 3) of the playable mini-demo above!
+     */
+    function renderWorldsUI() {
+      const world = WORLDS[activeWorldIndex];
+      const tabsEl = document.getElementById("worldTabs");
+      const screenBox = document.getElementById("worldScreenBox");
+      const artStage = document.getElementById("worldArtStage");
+      const previewFrame = document.getElementById("worldPreviewFrame");
+      const idxBadge = document.getElementById("worldIndexBadge");
+      const taglineEl = document.getElementById("worldTagline");
+      const nameEl = document.getElementById("worldName");
+      const descEl = document.getElementById("worldDesc");
+      const paletteRow = document.getElementById("worldPaletteRow");
+      const demoTag = document.getElementById("demoWorldTag");
+      const demoOrbitCount = document.getElementById("demoOrbitCount");
+
+      // Render world tabs
+      if (tabsEl) {
+        tabsEl.innerHTML = WORLDS.map((w, idx) => {
+          const active = idx === activeWorldIndex;
+          return `
+            <button
+              type="button"
+              role="tab"
+              aria-selected="${active}"
+              data-world="${idx}"
+              style="${active ? `border-color:${w.accent}; color:${w.accent};` : ""}"
+              class="flat-btn rounded-lg border-2 px-2.5 py-2 font-pixel text-[9px] uppercase sm:px-3 sm:text-[10px] ${
+                active ? "bg-matte flat-shadow" : "border-borderFlat bg-matte/60 text-muted hover:text-white"
+              }"
+            >
+              ${w.name}
+            </button>
+          `;
+        }).join("");
+
+        tabsEl.querySelectorAll("button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            activeWorldIndex = Number(btn.dataset.world);
+            renderWorldsUI();
+          });
+        });
+      }
+
+      // Render real portrait screenshot (world1.jpg–world4.jpg) with Android status & nav bars cropped out, or SVG fallback
+      if (artStage) {
+        // Exact crop ratios for full Android screenshots (keeps STAGE 01 & SHIELD 1/2 fully visible)
+        const CROP_TOP = 0.045;    // Hides top time, signal & battery bar
+        const CROP_BOTTOM = 0.056; // Hides bottom Android navigation buttons
+        const VISIBLE_RATIO = 1 - CROP_TOP - CROP_BOTTOM;
+
+        const showCroppedScreenshot = (imgEl) => {
+          const natW = imgEl.naturalWidth || 9;
+          const natH = imgEl.naturalHeight || 20;
+          if (screenBox) {
+            screenBox.classList.remove("aspect-[9/16]", "aspect-[9/20]");
+            screenBox.style.aspectRatio = `${natW} / ${(natH * VISIBLE_RATIO).toFixed(2)}`;
+          }
+          artStage.style.background = world.bg;
+          artStage.innerHTML = "";
+          artStage.appendChild(imgEl);
+        };
+
+        if (world.screenshot && loadedWorldShots[world.id]) {
+          showCroppedScreenshot(loadedWorldShots[world.id]);
+        } else {
+          if (screenBox) {
+            screenBox.style.aspectRatio = "";
+            screenBox.classList.remove("aspect-[9/20]");
+            screenBox.classList.add("aspect-[9/16]");
+          }
+          if (world.id === "voxel-realm") {
+            artStage.style.background = "linear-gradient(to bottom, #234F73 0%, #234F73 50%, #181D29 50%, #181D29 100%)";
+          } else if (world.id === "cyber-fauna") {
+            artStage.style.background = "linear-gradient(to bottom, #071713 0%, #071713 50%, #0C261E 50%, #0C261E 100%)";
+          } else {
+            artStage.style.background = world.bg;
+          }
+          artStage.innerHTML = world.artSvg;
+
+          if (world.screenshot) {
+            const shot = new Image();
+            shot.src = world.screenshot;
+            shot.alt = `${world.name} portrait gameplay screenshot`;
+            shot.className = "pointer-events-none absolute left-0 block w-full max-w-none select-none";
+            shot.style.height = `${(100 / VISIBLE_RATIO).toFixed(3)}%`;
+            shot.style.top = `${(-CROP_TOP / VISIBLE_RATIO * 100).toFixed(3)}%`;
+            shot.onload = () => {
+              loadedWorldShots[world.id] = shot;
+              if (WORLDS[activeWorldIndex].id === world.id) {
+                showCroppedScreenshot(shot);
+              }
+            };
+          }
+        }
+      }
+
+      if (previewFrame) previewFrame.style.borderColor = world.accent;
+      if (idxBadge) {
+        idxBadge.textContent = world.index;
+        idxBadge.style.borderColor = world.accent;
+      }
+      if (taglineEl) {
+        taglineEl.textContent = world.tagline;
+        taglineEl.style.color = world.accent;
+      }
+      if (nameEl) nameEl.textContent = world.name;
+      if (descEl) descEl.textContent = world.desc;
+
+      if (paletteRow) {
+        paletteRow.innerHTML = world.swatches
+          .map(
+            (sw) => `
+            <span class="inline-flex items-center gap-2 rounded-md border-2 border-borderFlat bg-navy px-2.5 py-1 text-xs font-medium text-bodyText">
+              <span class="h-3.5 w-3.5 rounded-sm border border-white/30" style="background-color:${sw.hex};"></span>
+              <span class="font-pixel text-[9px] text-muted">${sw.hex}</span>
+            </span>
+          `
+          )
+          .join("");
+      }
+
+      // Sync Playable Mini-Demo Header Badge + Orbit Count (2 vs 3)
+      if (demoTag) {
+        demoTag.textContent = world.name.toUpperCase();
+        demoTag.style.borderColor = world.accent;
+        demoTag.style.color = world.accent;
+      }
+      if (demoOrbitCount) {
+        demoOrbitCount.textContent = `${world.orbits} ORBITS`;
+      }
+
+      // Rebuild rings & obstacles if switching between 2-orbit and 3-orbit worlds
+      if (typeof syncDemoOrbitCount === "function") {
+        syncDemoOrbitCount();
+      }
+    }
+
+    function initWorlds() {
+      renderWorldsUI();
+      const testBtn = document.getElementById("playThemeBtn");
+      if (testBtn) {
+        testBtn.addEventListener("click", () => {
+          const host = document.getElementById("canvasHost");
+          if (host) host.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. PLAYABLE FLAT 2D VECTOR ORBIT MINI-DEMO
+     *    - 2 Orbits for Cyber Synth, Voxel Realm, and Cyber-Fauna
+     *    - 3 Orbits for Solar System
+     * =========================================================================
+     */
+    function initMiniDemo() {
+      const canvas = document.getElementById("orbitCanvas");
+      const host = document.getElementById("canvasHost");
+      const overlay = document.getElementById("demoOverlay");
+      const titleEl = document.getElementById("demoTitle");
+      const msgEl = document.getElementById("demoMessage");
+      const startPill = document.getElementById("demoStartPill");
+      const scoreEl = document.getElementById("demoScore");
+      const bestEl = document.getElementById("demoBest");
+      const sfxBtn = document.getElementById("sfxToggleBtn");
+      if (!canvas || !host) return;
+
+      const ctx = canvas.getContext("2d");
+
+      // Procedural Web Audio synth (zero external audio URLs)
+      let audioCtx = null;
+      let sfxOn = true;
+
+      function beep(startFreq, endFreq, duration, wave, vol) {
+        if (!sfxOn) return;
+        try {
+          if (!audioCtx) {
+            const AudioCtor = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtor) return;
+            audioCtx = new AudioCtor();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          const t = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = wave || "square";
+          osc.frequency.setValueAtTime(startFreq, t);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t + duration);
+          gain.gain.setValueAtTime(vol || 0.06, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + duration);
+        } catch (_) {}
+      }
+
+      if (sfxBtn) {
+        sfxBtn.addEventListener("click", () => {
+          sfxOn = !sfxOn;
+          sfxBtn.textContent = sfxOn ? "SFX: ON" : "SFX: OFF";
+          sfxBtn.blur();
+        });
+      }
+
+      // Canvas sizing state
+      let width = 320;
+      let height = 320;
+      let cx = 160;
+      let cy = 160;
+      let rings = [70, 126];
+
+      // Gameplay state
+      let state = "idle"; // "idle" | "playing" | "crashed"
+      let score = 0;
+      let best = 0;
+      try {
+        best = Number(localStorage.getItem("memehdev_vo_best") || 0);
+      } catch (_) {
+        best = 0;
+      }
+      if (bestEl) bestEl.textContent = String(best);
+
+      const orb = {
+        ring: 0,
+        r: 70,
+        fromR: 70,
+        jumpTrace: 0,
+        angle: -Math.PI / 2,
+        speed: 1.95,
+        trail: [],
+      };
+
+      let obstacles = [];
+      let shards = [];
+      let popups = [];
+      let crashFlash = 0;
+      let lastTime = 0;
+
+      function getActiveWorld() {
+        return WORLDS[activeWorldIndex] || WORLDS[0];
+      }
+
+      function normalize(a) {
+        const twoPi = Math.PI * 2;
+        return ((a % twoPi) + twoPi) % twoPi;
+      }
+
+      function angleDelta(a, b) {
+        const diff = Math.abs(normalize(a) - normalize(b));
+        return diff > Math.PI ? Math.PI * 2 - diff : diff;
+      }
+
+      function computeRings() {
+        const maxR = Math.min(width, height) * 0.41;
+        const count = getActiveWorld().orbits || 2;
+        if (count === 3) {
+          rings = [maxR * 0.42, maxR * 0.71, maxR];
+        } else {
+          rings = [maxR * 0.56, maxR * 0.96];
+        }
+        if (orb.ring >= rings.length) {
+          orb.ring = rings.length - 1;
+        }
+        orb.r = rings[orb.ring];
+        orb.fromR = orb.r;
+      }
+
+      function resizeCanvas() {
+        const rect = host.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(240, Math.floor(rect.width));
+        height = Math.max(240, Math.floor(rect.height));
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        cx = width / 2;
+        cy = height / 2;
+        computeRings();
+      }
+
+      function resetEntities() {
+        if (rings.length === 3) {
+          obstacles = [
+            { ring: 0, angle: 1.0, span: 0.54, speed: -0.56 },
+            { ring: 1, angle: 3.1, span: 0.48, speed: -0.46 },
+            { ring: 2, angle: 5.1, span: 0.42, speed: -0.38 },
+          ];
+          shards = [
+            { ring: 1, angle: 0.35 },
+            { ring: 2, angle: 2.35 },
+          ];
+        } else {
+          obstacles = [
+            { ring: 0, angle: 1.05, span: 0.56, speed: -0.56 },
+            { ring: 1, angle: 3.85, span: 0.48, speed: -0.45 },
+          ];
+          shards = [
+            { ring: 0, angle: 3.6 },
+            { ring: 1, angle: 0.55 },
+          ];
+        }
+        popups = [];
+      }
+
+      // Live-sync orbit count when the user switches worlds in the 4 Visual Worlds section
+      syncDemoOrbitCount = function () {
+        const prevLen = rings.length;
+        computeRings();
+        if (rings.length !== prevLen) {
+          orb.trail = [];
+          resetEntities();
+        }
+      };
+
+      function startRun() {
+        score = 0;
+        if (scoreEl) scoreEl.textContent = "0";
+        computeRings();
+        orb.ring = 0;
+        orb.r = rings[0];
+        orb.fromR = rings[0];
+        orb.jumpTrace = 0;
+        orb.angle = -Math.PI / 2;
+        orb.speed = 1.95;
+        orb.trail = [];
+        crashFlash = 0;
+        resetEntities();
+        state = "playing";
+        if (overlay) overlay.classList.add("opacity-0");
+        beep(360, 680, 0.09, "triangle", 0.06);
+      }
+
+      function crashRun() {
+        state = "crashed";
+        crashFlash = 0.25;
+        beep(200, 70, 0.2, "sawtooth", 0.07);
+
+        if (score > best) {
+          best = score;
+          if (bestEl) bestEl.textContent = String(best);
+          try {
+            localStorage.setItem("memehdev_vo_best", String(best));
+          } catch (_) {}
+        }
+
+        if (titleEl) titleEl.textContent = `SHARDS: ${score}`;
+        if (msgEl) msgEl.textContent = score >= best && score > 0
+          ? "New best! Tap or Space to retry."
+          : "Crashed. Tap or Space to retry.";
+        if (startPill) startPill.textContent = "TAP / SPACE TO RETRY";
+        if (overlay) overlay.classList.remove("opacity-0");
+      }
+
+      function handleJumpInput() {
+        if (state === "idle" || state === "crashed") {
+          startRun();
+        } else if (state === "playing") {
+          orb.fromR = orb.r;
+          orb.ring = (orb.ring + 1) % rings.length;
+          orb.jumpTrace = 0.16;
+          beep(440 + orb.ring * 120, 660 + orb.ring * 120, 0.06, "triangle", 0.05);
+        }
+      }
+
+      // Pointer & Touch tap on canvas
+      canvas.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        handleJumpInput();
+      });
+
+      // Spacebar support on desktop (without hijacking buttons/links)
+      window.addEventListener("keydown", (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName : "";
+        if (e.code === "Space" && tag !== "BUTTON" && tag !== "A" && tag !== "INPUT") {
+          e.preventDefault();
+          handleJumpInput();
+        }
+      });
+
+      function update(dt) {
+        if (crashFlash > 0) crashFlash = Math.max(0, crashFlash - dt);
+        if (orb.jumpTrace > 0) orb.jumpTrace = Math.max(0, orb.jumpTrace - dt);
+
+        // Update floating +1 popups
+        for (let i = popups.length - 1; i >= 0; i--) {
+          popups[i].y -= 28 * dt;
+          popups[i].life -= dt;
+          if (popups[i].life <= 0) popups.splice(i, 1);
+        }
+
+        if (state !== "playing") {
+          orb.angle = normalize(orb.angle + 0.55 * dt);
+          for (const ob of obstacles) {
+            ob.angle = normalize(ob.angle + ob.speed * 0.45 * dt);
+          }
+          return;
+        }
+
+        // Smooth snap to selected orbital ring
+        const targetR = rings[orb.ring];
+        orb.r += (targetR - orb.r) * Math.min(1, dt * 24);
+
+        // Gradual speed escalation as Shards are collected
+        orb.speed = Math.min(3.55, 1.95 + score * 0.05);
+        orb.angle = normalize(orb.angle + orb.speed * dt);
+
+        const px = cx + Math.cos(orb.angle) * orb.r;
+        const py = cy + Math.sin(orb.angle) * orb.r;
+        orb.trail.push({ x: px, y: py });
+        if (orb.trail.length > 9) orb.trail.shift();
+
+        // Obstacle rotation & crisp collision check
+        const hazardSpeedMult = 1 + Math.min(0.75, score * 0.03);
+        for (const ob of obstacles) {
+          ob.angle = normalize(ob.angle + ob.speed * hazardSpeedMult * dt);
+          if (Math.abs(orb.r - rings[ob.ring]) < 10) {
+            if (angleDelta(orb.angle, ob.angle) < ob.span / 2 - 0.04) {
+              crashRun();
+              return;
+            }
+          }
+        }
+
+        // Shard pickup & respawn
+        for (const sh of shards) {
+          if (Math.abs(orb.r - rings[sh.ring]) < 15 && angleDelta(orb.angle, sh.angle) < 0.24) {
+            score += 1;
+            if (scoreEl) scoreEl.textContent = String(score);
+
+            const sx = cx + Math.cos(sh.angle) * rings[sh.ring];
+            const sy = cy + Math.sin(sh.angle) * rings[sh.ring];
+            popups.push({ x: sx, y: sy - 8, life: 0.65, maxLife: 0.65 });
+            beep(640, 980, 0.07, "square", 0.05);
+
+            // Respawn ahead on another orbital track
+            if (rings.length === 2) {
+              sh.ring = 1 - sh.ring;
+            } else {
+              sh.ring = (sh.ring + 1 + Math.floor(Math.random() * 2)) % rings.length;
+            }
+            sh.angle = normalize(orb.angle + Math.PI * (0.65 + Math.random() * 0.8));
+          }
+        }
+      }
+
+      function draw() {
+        const theme = getActiveWorld();
+
+        // Solid matte flat world background
+        ctx.fillStyle = crashFlash > 0 ? "#2D142C" : theme.bg;
+        ctx.fillRect(0, 0, width, height);
+
+        // Center anchor core (blocky for Voxel Realm, Sun for Solar System, dot for others)
+        if (theme.isVoxel) {
+          ctx.fillStyle = theme.activeRingColor;
+          ctx.fillRect(cx - 5, cy - 5, 10, 10);
+        } else if (theme.id === "solar-system") {
+          ctx.fillStyle = "#FFB800";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#FFF7CC";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = "#FFFFFF";
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Concentric Orbital Rings (2 normally, 3 in Solar System)
+        rings.forEach((rad, i) => {
+          const isCurrent = state === "playing" && i === orb.ring;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+          ctx.strokeStyle = isCurrent ? theme.activeRingColor : theme.ringColor;
+          ctx.lineWidth = theme.isVoxel ? (isCurrent ? 4 : 3) : (isCurrent ? 2.5 : 1.5);
+          if (theme.isVoxel) {
+            ctx.setLineDash([8, 6]);
+          }
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Sharp Solid Geometric Obstacle Arcs
+        ctx.strokeStyle = theme.hazardColor;
+        ctx.lineCap = "butt";
+        ctx.lineWidth = theme.isVoxel ? 11 : 10;
+        for (const ob of obstacles) {
+          ctx.save();
+          if (theme.isVoxel) ctx.setLineDash([10, 3]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, rings[ob.ring], ob.angle - ob.span / 2, ob.angle + ob.span / 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Collectible Crisp Shards (squares in Voxel Realm, diamonds in other worlds)
+        ctx.fillStyle = theme.shardColor;
+        for (const sh of shards) {
+          const sx = cx + Math.cos(sh.angle) * rings[sh.ring];
+          const sy = cy + Math.sin(sh.angle) * rings[sh.ring];
+          if (theme.isVoxel) {
+            ctx.fillRect(sx - 5.5, sy - 5.5, 11, 11);
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - 6.5);
+            ctx.lineTo(sx + 6.5, sy);
+            ctx.lineTo(sx, sy + 6.5);
+            ctx.lineTo(sx - 6.5, sy);
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+
+        // Dashed flat jump line when switching tracks
+        const px = cx + Math.cos(orb.angle) * orb.r;
+        const py = cy + Math.sin(orb.angle) * orb.r;
+        if (orb.jumpTrace > 0) {
+          const fx = cx + Math.cos(orb.angle) * orb.fromR;
+          const fy = cy + Math.sin(orb.angle) * orb.fromR;
+          ctx.save();
+          ctx.strokeStyle = theme.orbColor;
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(fx, fy);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Minimal stepped flat trail
+        for (let i = 0; i < orb.trail.length; i++) {
+          const pt = orb.trail[i];
+          const ratio = (i + 1) / orb.trail.length;
+          ctx.globalAlpha = ratio * 0.34;
+          ctx.fillStyle = theme.orbColor;
+          if (theme.isVoxel) {
+            const sz = 4 + ratio * 6;
+            ctx.fillRect(pt.x - sz / 2, pt.y - sz / 2, sz, sz);
+          } else {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 2 + ratio * 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Solid Flat Player Orb (Mint cube in Voxel Realm, orb elsewhere)
+        ctx.fillStyle = theme.orbColor;
+        if (theme.isVoxel) {
+          ctx.fillRect(px - 6.5, py - 6.5, 13, 13);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
+        } else {
+          ctx.beginPath();
+          ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Crisp +1 Shard Popups
+        ctx.font = 'bold 10px "Silkscreen", monospace';
+        ctx.textAlign = "center";
+        for (const pop of popups) {
+          ctx.globalAlpha = Math.max(0, pop.life / pop.maxLife);
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillText("+1", pop.x, pop.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function animate(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.05, (ts - lastTime) / 1000);
+        lastTime = ts;
+        update(dt);
+        draw();
+        requestAnimationFrame(frame);
+      }
+
+      function frame(ts) {
+        animate(ts);
+      }
+
+      resizeCanvas();
+      resetEntities();
+      window.addEventListener("resize", resizeCanvas);
+      requestAnimationFrame(animate);
+    }
+
+    /**
+     * =========================================================================
+     * BOOTSTRAP ON WINDOW LOAD
+     * =========================================================================
+     */
+    window.onload = function () {
+      initLinksAndUI();
+      initMascot();
+      initTrailerSlot();
+      initWorlds();
+      initMiniDemo();
+    };
+  </script>
+</body>
+</html>
